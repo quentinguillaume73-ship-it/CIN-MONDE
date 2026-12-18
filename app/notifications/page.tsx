@@ -1,0 +1,17 @@
+import Link from "next/link";
+import {createClient} from "@/lib/supabase/server";
+type Profile={id:string;username:string|null;display_name:string|null;avatar_url:string|null};
+export default async function NotificationsPage(){
+ const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
+ if(!user)return <main className="shell"><header className="topbar"><Link className="wordmark" href="/">CINÉMONDE<span>✦</span></Link><nav className="top-nav"><Link href="/connexion">Connexion</Link></nav></header><section className="page-shell notifications-page"><Link className="back-link" href="/">← Accueil</Link><h1 className="page-title">Notifications</h1><p className="library-intro">Connectez-vous pour retrouver votre activité communautaire.</p><Link className="privacy-save" href="/connexion">Se connecter →</Link></section></main>;
+ const {data:rows}=await supabase.from("notifications").select("id,actor_id,type,activity_type,activity_id,comment_id,created_at,read_at").eq("recipient_id",user.id).order("created_at",{ascending:false}).limit(60);
+ const notifications=rows||[];const actorIds=[...new Set(notifications.map(n=>n.actor_id))];
+ const {data:actors}=actorIds.length?await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",actorIds):{data:[] as Profile[]};
+ const actorMap=new Map((actors||[]).map(p=>[p.id,p]));
+ const unread=notifications.filter(n=>!n.read_at).map(n=>n.id);
+ if(unread.length)await supabase.from("notifications").update({read_at:new Date().toISOString()}).in("id",unread).eq("recipient_id",user.id);
+ const description=(n:typeof notifications[number])=>n.type==="follow"?"a commencé à vous suivre":n.type==="like"?"a aimé votre publication":"a commenté votre publication";
+ const href=(n:typeof notifications[number])=>n.activity_id?"/actualites#"+n.activity_type+"-"+n.activity_id:"/communaute";
+ const date=(v:string)=>new Intl.DateTimeFormat("fr-FR",{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"}).format(new Date(v));
+ return <main className="shell"><header className="topbar"><Link className="wordmark" href="/">CINÉMONDE<span>✦</span></Link><nav className="top-nav"><Link href="/actualites">Fil d’actualité</Link><Link href="/communaute">Communauté</Link><Link href="/profil">Mon profil</Link></nav></header><section className="page-shell notifications-page"><Link className="back-link" href="/">← Accueil</Link><p className="eyebrow">VOTRE ACTIVITÉ</p><h1 className="page-title">Notifications</h1><p className="library-intro">Les nouvelles de votre communauté CINÉMONDE.</p>{!notifications.length?<div className="activity-empty"><h2>Tout est calme pour le moment.</h2><p>Vous serez averti lorsqu’un membre vous suivra, aimera une publication ou laissera un commentaire.</p><Link href="/communaute">Découvrir la communauté →</Link></div>:<div className="notification-list">{notifications.map(n=>{const actor=actorMap.get(n.actor_id);return <Link className={"notification-card"+(!n.read_at?" unread":"")} href={href(n)} key={n.id}>{actor?.avatar_url?<img src={actor.avatar_url} alt=""/>:<span className="activity-avatar">{(actor?.display_name||actor?.username||"C").slice(0,1).toUpperCase()}</span>}<span className="notification-copy"><strong>{actor?.display_name||actor?.username||"Un cinéphile"}</strong> {description(n)}<small>{date(n.created_at)}</small></span><span className="notification-arrow">›</span></Link>})}</div>}</section><footer><span>© {new Date().getFullYear()} CINÉMONDE</span><span>VOTRE HISTOIRE, VOTRE CINÉMA</span></footer></main>;
+}
