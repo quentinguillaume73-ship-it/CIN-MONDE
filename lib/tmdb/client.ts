@@ -6,20 +6,29 @@ export async function searchCatalog(query:string,type="multi",page=1):Promise<Se
 export async function getCatalogDetails(type:"movie"|"tv"|"person",id:number){return tmdb<CatalogDetails>(`${type}/${id}`);}
 
 
+
 export async function getPersonalizedRecommendations(seeds:{provider_id:number;media_type:"movie"|"tv";rating:number|null;status:string}[],excludeMovieIds:number[],excludeTvIds:number[]){
  const token=process.env.TMDB_READ_ACCESS_TOKEN;if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");
- const chosen=[...seeds].sort((a,b)=>{const score=(x:typeof a)=>((x.rating??0)*2)+(x.status==="completed"?3:x.status==="watching"?2:x.status==="watchlist"?0:1);return score(b)-score(a)}).slice(0,8);
+ // A title rated below 5/10 is a negative signal and must never be used as a positive recommendation seed.
+ const positive=seeds.filter(x=>x.rating===null||x.rating>=7);
+ const chosen=[...positive].sort((a,b)=>{
+  const score=(x:typeof a)=>(x.rating===null?4:x.rating*2)+(x.status==="completed"?3:x.status==="watching"?2:0);
+  return score(b)-score(a);
+ }).slice(0,8);
  if(!chosen.length)return [];
  const lists=await Promise.all(chosen.map(async seed=>{
-  const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");url.searchParams.set("language","fr-FR");url.searchParams.set("page","1");
-  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:3600}});
+  const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");
+  url.searchParams.set("language","fr-FR");url.searchParams.set("page","1");
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:0}});
   if(!response.ok)return [] as (CatalogItem & {vote_average?:number;seedWeight:number})[];
   const data=await response.json() as {results:(CatalogItem & {vote_average?:number})[]};
-  const seedWeight=((seed.rating??0)*2)+(seed.status==="completed"?3:seed.status==="watching"?2:1);
+  const seedWeight=(seed.rating===null?4:seed.rating*2)+(seed.status==="completed"?3:seed.status==="watching"?2:0);
   return data.results.map(item=>({...item,media_type:seed.media_type,seedWeight}));
  }));
  const scores=new Map<string,{item:CatalogItem & {vote_average?:number};score:number;matches:number}>();
  for(const list of lists)for(const item of list){const key=item.media_type+":"+item.id;const old=scores.get(key);if(old){old.score+=item.seedWeight;old.matches+=1}else scores.set(key,{item,score:item.seedWeight,matches:1})}
  const excluded=new Set([...excludeMovieIds.map(id=>"movie:"+id),...excludeTvIds.map(id=>"tv:"+id)]);
- return [...scores.entries()].filter(([key])=>!excluded.has(key)).sort((a,b)=>(b[1].score+b[1].matches*2+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*2+(a[1].item.vote_average||0)/10)).slice(0,24).map(([,value])=>value.item);
+ return [...scores.entries()].filter(([key])=>!excluded.has(key))
+  .sort((a,b)=>(b[1].score+b[1].matches*3+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*3+(a[1].item.vote_average||0)/10))
+  .slice(0,24).map(([,value])=>value.item);
 }
