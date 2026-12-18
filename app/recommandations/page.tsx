@@ -6,7 +6,7 @@ type Saved={provider_id:number;media_type:"movie"|"tv";rating:number|null;status
 export default async function RecommendationsPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/connexion");
  const {data}=await supabase.from("library_items").select("provider_id,media_type,rating,status").eq("user_id",user.id);
- const saved=(data||[]) as Saved[];const seeds=[...saved].sort((a,b)=>(b.rating||0)-(a.rating||0)).slice(0,10);
+ const saved=(data||[]) as Saved[];const seeds=[...saved].filter(x=>x.status==="completed"||x.status==="watching"||(x.rating??0)>0).sort((a,b)=>((b.rating??0)*2+(b.status==="completed"?3:b.status==="watching"?2:0))-((a.rating??0)*2+(a.status==="completed"?3:a.status==="watching"?2:0))).slice(0,8);
 
  const excludeMovies=saved.filter(x=>x.media_type==="movie").map(x=>x.provider_id);const excludeTv=saved.filter(x=>x.media_type==="tv").map(x=>x.provider_id);
  let recommendations:CatalogItem[]=[];
