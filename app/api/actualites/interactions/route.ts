@@ -30,7 +30,7 @@ export async function POST(request:Request){
  if(body.action==="like"){
   const {data:like,error}=await supabase.from("activity_likes").upsert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id},{onConflict:"activity_type,activity_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();
   if(error)return NextResponse.json({error:"Impossible d’ajouter le j’aime."},{status:500});
-  if(like){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:(await getVisibleActivity(supabase,body.kind,body.activityId))?.user_id,actor_id:user.id,type:"like",activity_type:body.kind,activity_id:body.activityId});if(notificationError)console.error("[CINEMONDE_LIKE_NOTIFICATION]",notificationError);}
+  if(like){const owner=await getVisibleActivity(supabase,body.kind,body.activityId);if(owner&&owner.user_id!==user.id){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:owner.user_id,actor_id:user.id,type:"like",activity_type:body.kind,activity_id:body.activityId});if(notificationError)console.error("[CINEMONDE_LIKE_NOTIFICATION]",notificationError);}}
   return NextResponse.json({success:true,liked:true});
  }
  if(body.action==="unlike"){
