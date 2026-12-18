@@ -5,19 +5,21 @@ async function tmdb<T>(path:string):Promise<T>{const token=process.env.TMDB_READ
 export async function searchCatalog(query:string,type="multi",page=1):Promise<SearchResponse>{const endpoint=type==="multi"?"search/multi":`search/${type}`;const url=new URL(`https://api.themoviedb.org/3/${endpoint}`);url.searchParams.set("query",query);url.searchParams.set("include_adult","false");url.searchParams.set("language","fr-FR");url.searchParams.set("page",String(Math.min(500,Math.max(1,page))));const token=process.env.TMDB_READ_ACCESS_TOKEN;if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");const response=await fetch(url,{headers:{Authorization:`Bearer ${token}`,accept:"application/json"},next:{revalidate:300}});if(!response.ok)throw new Error(`TMDB responded with ${response.status}`);const data=await response.json() as SearchResponse;if(type==="multi")data.results=data.results.filter(x=>["movie","tv","person"].includes(x.media_type));else data.results=data.results.map(x=>({...x,media_type:type as CatalogItem["media_type"]}));return data;}
 export async function getCatalogDetails(type:"movie"|"tv"|"person",id:number){return tmdb<CatalogDetails>(`${type}/${id}`);}
 
-export async function getRecommendations(seedGenres:number[],excludeMovieIds:number[],excludeTvIds:number[]){
+
+export async function getPersonalizedRecommendations(seeds:{provider_id:number;media_type:"movie"|"tv";rating:number|null;status:string}[],excludeMovieIds:number[],excludeTvIds:number[]){
  const token=process.env.TMDB_READ_ACCESS_TOKEN;if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");
- const genres=[...new Set(seedGenres)].slice(0,8);const genreParam=genres.join("|");
- const discover=async(type:"movie"|"tv")=>{
-  const url=new URL(`https://api.themoviedb.org/3/discover/${type}`);
-  url.searchParams.set("language","fr-FR");url.searchParams.set("sort_by","vote_average.desc");url.searchParams.set("vote_count.gte","80");url.searchParams.set("page","1");url.searchParams.set("include_adult","false");
-  if(genreParam)url.searchParams.set("with_genres",genreParam);
-  const response=await fetch(url,{headers:{Authorization:`Bearer ${token}`,accept:"application/json"},next:{revalidate:3600}});
-  if(!response.ok)throw new Error(`TMDB recommendations failed: ${response.status}`);
-  const data=await response.json() as {results:CatalogItem[]};
-  const excluded=type==="movie"?excludeMovieIds:excludeTvIds;
-  return data.results.filter(item=>!excluded.includes(item.id)).slice(0,12).map(item=>({...item,media_type:type}));
- };
- const [movies,tv]=await Promise.all([discover("movie"),discover("tv")]);
- return [...movies,...tv].sort((a,b)=>((b as CatalogItem & {vote_average?:number}).vote_average||0)-((a as CatalogItem & {vote_average?:number}).vote_average||0)).slice(0,18);
+ const chosen=[...seeds].sort((a,b)=>{const score=(x:typeof a)=>((x.rating??0)*2)+(x.status==="completed"?3:x.status==="watching"?2:x.status==="watchlist"?0:1);return score(b)-score(a)}).slice(0,8);
+ if(!chosen.length)return [];
+ const lists=await Promise.all(chosen.map(async seed=>{
+  const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");url.searchParams.set("language","fr-FR");url.searchParams.set("page","1");
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:3600}});
+  if(!response.ok)return [] as (CatalogItem & {vote_average?:number;seedWeight:number})[];
+  const data=await response.json() as {results:(CatalogItem & {vote_average?:number})[]};
+  const seedWeight=((seed.rating??0)*2)+(seed.status==="completed"?3:seed.status==="watching"?2:1);
+  return data.results.map(item=>({...item,media_type:seed.media_type,seedWeight}));
+ }));
+ const scores=new Map<string,{item:CatalogItem & {vote_average?:number};score:number;matches:number}>();
+ for(const list of lists)for(const item of list){const key=item.media_type+":"+item.id;const old=scores.get(key);if(old){old.score+=item.seedWeight;old.matches+=1}else scores.set(key,{item,score:item.seedWeight,matches:1})}
+ const excluded=new Set([...excludeMovieIds.map(id=>"movie:"+id),...excludeTvIds.map(id=>"tv:"+id)]);
+ return [...scores.entries()].filter(([key])=>!excluded.has(key)).sort((a,b)=>(b[1].score+b[1].matches*2+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*2+(a[1].item.vote_average||0)/10)).slice(0,24).map(([,value])=>value.item);
 }
