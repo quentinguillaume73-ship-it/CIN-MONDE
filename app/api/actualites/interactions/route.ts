@@ -28,8 +28,9 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);if(!body||!validKind(body.kind)||!validId(body.activityId))return NextResponse.json({error:"Publication invalide."},{status:400});
  if(!await getVisibleActivity(supabase,body.kind,body.activityId))return NextResponse.json({error:"Publication introuvable."},{status:404});
  if(body.action==="like"){
-  const {error}=await supabase.from("activity_likes").upsert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id},{onConflict:"activity_type,activity_id,user_id",ignoreDuplicates:true});
+  const {data:like,error}=await supabase.from("activity_likes").upsert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id},{onConflict:"activity_type,activity_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();
   if(error)return NextResponse.json({error:"Impossible d’ajouter le j’aime."},{status:500});
+  if(like){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:(await getVisibleActivity(supabase,body.kind,body.activityId))?.user_id,actor_id:user.id,type:"like",activity_type:body.kind,activity_id:body.activityId});if(notificationError)console.error("[CINEMONDE_LIKE_NOTIFICATION]",notificationError);}
   return NextResponse.json({success:true,liked:true});
  }
  if(body.action==="unlike"){
@@ -42,6 +43,8 @@ export async function POST(request:Request){
   if(!content||content.length>500)return NextResponse.json({error:"Le commentaire doit contenir entre 1 et 500 caractères."},{status:400});
   const {data,error}=await supabase.from("activity_comments").insert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id,content}).select("id,user_id,content,created_at").single();
   if(error)return NextResponse.json({error:"Impossible de publier le commentaire."},{status:500});
+  const owner=await getVisibleActivity(supabase,body.kind,body.activityId);
+  if(owner){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:owner.user_id,actor_id:user.id,type:"comment",activity_type:body.kind,activity_id:body.activityId,comment_id:data.id});if(notificationError)console.error("[CINEMONDE_COMMENT_NOTIFICATION]",notificationError);}
   const {data:profile}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",user.id).maybeSingle();
   return NextResponse.json({success:true,comment:{id:data.id,userId:data.user_id,content:data.content,createdAt:data.created_at,profile:profile||null}});
  }
