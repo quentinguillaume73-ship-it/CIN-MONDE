@@ -15,15 +15,16 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Titre invalide." }, { status: 400 });
   }
 
-  const { error } = await supabase.from("recommendation_feedback").upsert({
+  const { error } = await supabase.from("recommendation_feedback").insert({
     user_id: user.id,
     provider: "tmdb",
     provider_id: providerId,
     media_type: mediaType,
     action: "not_interested"
-  }, { onConflict: "user_id,provider,provider_id,media_type" });
+  });
 
-  if (error) {
+  // A repeated dismissal is already recorded; no UPDATE permission is required.
+  if (error && error.code !== "23505") {
     console.error("[CINEMONDE_RECOMMENDATION_FEEDBACK]", error);
     return NextResponse.json({ error: "Impossible d'enregistrer ce choix." }, { status: 500 });
   }
