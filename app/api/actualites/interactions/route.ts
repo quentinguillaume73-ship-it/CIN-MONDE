@@ -44,7 +44,7 @@ export async function POST(request:Request){
   const {data,error}=await supabase.from("activity_comments").insert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id,content}).select("id,user_id,content,created_at").single();
   if(error)return NextResponse.json({error:"Impossible de publier le commentaire."},{status:500});
   const owner=await getVisibleActivity(supabase,body.kind,body.activityId);
-  if(owner){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:owner.user_id,actor_id:user.id,type:"comment",activity_type:body.kind,activity_id:body.activityId,comment_id:data.id});if(notificationError)console.error("[CINEMONDE_COMMENT_NOTIFICATION]",notificationError);}
+  if(owner&&owner.user_id!==user.id){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:owner.user_id,actor_id:user.id,type:"comment",activity_type:body.kind,activity_id:body.activityId,comment_id:data.id});if(notificationError)console.error("[CINEMONDE_COMMENT_NOTIFICATION]",notificationError);}
   const {data:profile}=await supabase.from("profiles").select("id,username,display_name,avatar_url").eq("id",user.id).maybeSingle();
   return NextResponse.json({success:true,comment:{id:data.id,userId:data.user_id,content:data.content,createdAt:data.created_at,profile:profile||null}});
  }
