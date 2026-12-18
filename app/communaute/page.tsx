@@ -2,7 +2,7 @@ import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
 type Params=Promise<{q?:string}>;
 export default async function CommunityPage({searchParams}:{searchParams:Params}){
- const {q=""}=await searchParams;const query=q.trim().slice(0,60);const supabase=await createClient();
+ const {q=""}=await searchParams;const query=q.trim().replace(/[^\\p{L}\\p{N} _.-]/gu,"").slice(0,60);const supabase=await createClient();
  let members:any[]=[];
  if(query.length>=2){
   const {data}=await supabase.from("profiles").select("id,username,display_name,avatar_url,created_at").eq("is_public",true).or("username.ilike.%"+query+"%,display_name.ilike.%"+query+"%").order("display_name",{ascending:true}).limit(40);
