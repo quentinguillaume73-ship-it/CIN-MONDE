@@ -258,3 +258,24 @@
   .top-nav > a, .top-nav button, .top-nav .top-account { font-size: .75rem; }
   .top-nav .top-note { display: none; }
 }
+
+
+/* Season and episode tracker */
+.episode-tracker{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:8px;background:rgba(0,0,0,.16);font-family:Arial,sans-serif}
+.episode-tracker-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.episode-tracker-head .eyebrow{margin:0 0 5px}
+.episode-tracker-head h3{margin:0;color:var(--gold-light);font:normal 1.05rem Georgia,serif}
+.episode-progress-percent{color:var(--gold);font:.9rem Arial,sans-serif}
+.episode-progress-track{height:6px;margin:13px 0 16px;overflow:hidden;border-radius:8px;background:#383027}
+.episode-progress-track>span{display:block;height:100%;border-radius:8px;background:var(--gold);transition:width .2s}
+.episode-season{border-top:1px solid var(--line)}
+.episode-season-toggle{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px;padding:13px 0;border:0;background:transparent;color:var(--gold-light);text-align:left;font:.82rem Arial,sans-serif;cursor:pointer}
+.episode-season-toggle small{color:var(--muted);font-size:.7rem}
+.episode-season-toggle strong{color:var(--gold);font-size:.72rem;white-space:nowrap}
+.episode-list{display:grid;gap:7px;padding:0 0 12px}
+.episode-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px;border:1px solid rgba(198,166,106,.13);border-radius:6px;background:#171512}
+.episode-row-info{display:grid;gap:5px;min-width:0}
+.episode-row-info strong{color:#e9e1d5;font:normal .78rem/1.35 Arial,sans-serif}
+.episode-row-info small{color:var(--muted);font:.65rem Arial,sans-serif}
+.episode-row select{max-width:118px;min-width:104px;padding:8px 5px;border:1px solid var(--line);border-radius:5px;background:#11100f;color:var(--gold-light);font:.68rem Arial,sans-serif}
+@media(max-width:520px){.episode-tracker{padding:12px}.episode-row{align-items:flex-start;flex-direction:column}.episode-row select{width:100%;max-width:none}.episode-row-info strong{font-size:.74rem}}
