@@ -8,8 +8,9 @@ export async function POST(request:Request){
  if(!validId(targetId)||targetId===user.id)return NextResponse.json({error:"Profil invalide."},{status:400});
  const {data:profile,error:profileError}=await supabase.from("profiles").select("id,is_public").eq("id",targetId).maybeSingle();
  if(profileError||!profile||!profile.is_public)return NextResponse.json({error:"Ce profil n'est pas public ou n'existe pas."},{status:404});
- const {error}=await supabase.from("profile_follows").upsert({follower_id:user.id,followed_id:targetId},{onConflict:"follower_id,followed_id",ignoreDuplicates:true});
+ const {data:follow,error}=await supabase.from("profile_follows").upsert({follower_id:user.id,followed_id:targetId},{onConflict:"follower_id,followed_id",ignoreDuplicates:true}).select("id").maybeSingle();
  if(error)return NextResponse.json({error:"Impossible de suivre ce profil."},{status:400});
+ if(follow){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:targetId,actor_id:user.id,type:"follow"});if(notificationError)console.error("[CINEMONDE_FOLLOW_NOTIFICATION]",notificationError);}
  return NextResponse.json({success:true});
 }
 export async function DELETE(request:Request){
