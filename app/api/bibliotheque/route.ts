@@ -22,7 +22,7 @@ export async function PATCH(request:Request){
  if(value.status!==undefined){
   if(!allowedStatuses.includes(String(value.status)))return NextResponse.json({error:"Statut invalide."},{status:400});
   updates.status=value.status;
-  if(value.status==="completed"&&current.status!=="completed"&&current.media_type==="movie"){
+  if(value.status==="completed"&&current.media_type==="movie"&&Number(current.watch_count||0)===0){
    const runtime=Number(current.runtime_minutes||0);
    if(runtime>0){
     const {error:eventError}=await supabase.from("watch_events").insert({user_id:user.id,library_item_id:value.id,media_type:"movie",title:current.title,units:1,minutes:runtime,event_type:"watch"});
