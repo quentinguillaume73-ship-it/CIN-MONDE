@@ -19,7 +19,19 @@ export async function PATCH(request:Request){
  const {data:current,error:readError}=await supabase.from("library_items").select("status,title,watched_minutes,watch_count,runtime_minutes,episode_count,media_type").eq("id",value.id).eq("user_id",user.id).maybeSingle();
  if(readError){console.error("[CINEMONDE_LIBRARY_READ]",readError);return NextResponse.json({error:"Lecture impossible."},{status:500})}if(!current)return NextResponse.json({error:"Titre introuvable."},{status:404});
  const updates:Record<string,unknown>={updated_at:new Date().toISOString()};
- if(value.status!==undefined){if(!allowedStatuses.includes(String(value.status)))return NextResponse.json({error:"Statut invalide."},{status:400});updates.status=value.status}
+ if(value.status!==undefined){
+  if(!allowedStatuses.includes(String(value.status)))return NextResponse.json({error:"Statut invalide."},{status:400});
+  updates.status=value.status;
+  if(value.status==="completed"&&current.status!=="completed"&&current.media_type==="movie"){
+   const runtime=Number(current.runtime_minutes||0);
+   if(runtime>0){
+    const {error:eventError}=await supabase.from("watch_events").insert({user_id:user.id,library_item_id:value.id,media_type:"movie",title:current.title,units:1,minutes:runtime,event_type:"watch"});
+    if(eventError){console.error("[CINEMONDE_MOVIE_STATUS_EVENT]",eventError);return NextResponse.json({error:"Le statut n'a pas pu être ajouté à l'historique."},{status:500})}
+    updates.watch_count=Number(current.watch_count||0)+1;
+    updates.watched_minutes=Number(current.watched_minutes||0)+runtime;
+   }
+  }
+ }
  if(value.isPublic!==undefined){if(typeof value.isPublic!=="boolean")return NextResponse.json({error:"Visibilité invalide."},{status:400});updates.is_public=value.isPublic}
  if(value.isFavorite!==undefined){if(typeof value.isFavorite!=="boolean")return NextResponse.json({error:"Favori invalide."},{status:400});updates.is_favorite=value.isFavorite}
  if(value.rating!==undefined){const rating=value.rating===null?null:Number(value.rating);if(rating!==null&&(!Number.isFinite(rating)||rating<0||rating>10||Math.round(rating*2)!==rating*2))return NextResponse.json({error:"La note doit être comprise entre 0 et 10, par demi-point."},{status:400});updates.rating=rating}
