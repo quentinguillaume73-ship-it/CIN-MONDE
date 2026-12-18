@@ -20,6 +20,7 @@ export async function PATCH(request:Request){
  if(readError){console.error("[CINEMONDE_LIBRARY_READ]",readError);return NextResponse.json({error:"Lecture impossible."},{status:500})}if(!current)return NextResponse.json({error:"Titre introuvable."},{status:404});
  const updates:Record<string,unknown>={updated_at:new Date().toISOString()};
  if(value.status!==undefined){if(!allowedStatuses.includes(String(value.status)))return NextResponse.json({error:"Statut invalide."},{status:400});updates.status=value.status}
+ if(value.rating!==undefined){const rating=value.rating===null?null:Number(value.rating);if(rating!==null&&(!Number.isFinite(rating)||rating<0||rating>10||Math.round(rating*2)!==rating*2))return NextResponse.json({error:"La note doit être comprise entre 0 et 10, par demi-point."},{status:400});updates.rating=rating}
  if(value.runtimeMinutes!==undefined){const n=Number(value.runtimeMinutes);if(!Number.isSafeInteger(n)||n<0||n>100000)return NextResponse.json({error:"Durée invalide."},{status:400});updates.runtime_minutes=n}
  if(value.episodeCount!==undefined){const n=Number(value.episodeCount);if(!Number.isSafeInteger(n)||n<0||n>100000)return NextResponse.json({error:"Nombre d’épisodes invalide."},{status:400});updates.episode_count=n}
  if(value.undoWatchUnits!==undefined){
