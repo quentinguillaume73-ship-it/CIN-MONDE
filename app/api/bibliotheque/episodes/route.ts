@@ -8,7 +8,7 @@ type Season={id:number;season_number:number;name:string;episodes:{id:number;epis
 export async function GET(request:Request){
  const{supabase,user}=await context();if(!user)return NextResponse.json({error:"Connexion requise."},{status:401});
  const id=new URL(request.url).searchParams.get("id");if(!id)return NextResponse.json({error:"Identifiant manquant."},{status:400});
- const {data:item,error}=await supabase.from("library_items").select("id,provider_id,title,media_type,runtime_minutes").eq("id",id).eq("user_id",user.id).maybeSingle();
+ const {data:item,error}=await supabase.from("library_items").select("id,provider_id,title,media_type,runtime_minutes,episode_count").eq("id",id).eq("user_id",user.id).maybeSingle();
  if(error||!item)return NextResponse.json({error:"Série introuvable."},{status:404});if(item.media_type!=="tv")return NextResponse.json({error:"Ce titre n'est pas une série."},{status:400});
  try{
   const show=await tmdb<Show>("tv/"+item.provider_id);
@@ -27,7 +27,7 @@ export async function PATCH(request:Request){
  let body:Record<string,unknown>;try{body=await request.json()}catch{return NextResponse.json({error:"Requête invalide."},{status:400})}
  const id=typeof body.id==="string"?body.id:"";const episodeId=Number(body.episodeId);const seasonNumber=Number(body.seasonNumber);const episodeNumber=Number(body.episodeNumber);const name=typeof body.name==="string"?body.name.trim():"";const runtime=Number(body.runtimeMinutes);const status=body.status;
  if(!id||!Number.isSafeInteger(episodeId)||episodeId<=0||!Number.isSafeInteger(seasonNumber)||seasonNumber<0||!Number.isSafeInteger(episodeNumber)||episodeNumber<0||!name||name.length>300||!Number.isSafeInteger(runtime)||runtime<0||runtime>1000||!["watchlist","watching","completed"].includes(String(status)))return NextResponse.json({error:"Données d'épisode invalides."},{status:400});
- const {data:item,error:itemError}=await supabase.from("library_items").select("id,title,media_type,runtime_minutes").eq("id",id).eq("user_id",user.id).maybeSingle();
+ const {data:item,error:itemError}=await supabase.from("library_items").select("id,title,media_type,runtime_minutes,episode_count").eq("id",id).eq("user_id",user.id).maybeSingle();
  if(itemError||!item||item.media_type!=="tv")return NextResponse.json({error:"Série introuvable."},{status:404});
  const {data:old,error:oldError}=await supabase.from("library_episodes").select("status").eq("user_id",user.id).eq("library_item_id",id).eq("episode_id",episodeId).maybeSingle();
  if(oldError)return NextResponse.json({error:"Lecture de la progression impossible. Applique la migration épisodes."},{status:500});
@@ -45,8 +45,8 @@ export async function PATCH(request:Request){
  const {data:completed,error:countError}=await supabase.from("library_episodes").select("runtime_minutes").eq("user_id",user.id).eq("library_item_id",id).eq("status","completed");
  if(countError)return NextResponse.json({error:"Progression enregistrée, mais calcul du total impossible."},{status:500});
  const count=completed?.length||0;const minutes=(completed||[]).reduce((sum,e)=>sum+Number(e.runtime_minutes||0),0);
- const totalEpisodes=Number(item.runtime_minutes||0);
- const {error:updateError}=await supabase.from("library_items").update({watch_count:count,watched_minutes:minutes,status:count===0?"watchlist":count>0?"watching":"watchlist",updated_at:now}).eq("id",id).eq("user_id",user.id);
+
+ const {error:updateError}=await supabase.from("library_items").update({watch_count:count,watched_minutes:minutes,status:count===0?"watchlist":Number(item.episode_count||0)>0&&count>=Number(item.episode_count)?"completed":"watching",updated_at:now}).eq("id",id).eq("user_id",user.id);
  if(updateError)console.error("[CINEMONDE_EPISODE_TOTALS]",updateError);
  return NextResponse.json({success:true,completedEpisodes:count,watchedMinutes:minutes});
 }
