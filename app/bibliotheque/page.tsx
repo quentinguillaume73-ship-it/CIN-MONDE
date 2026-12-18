@@ -3,10 +3,10 @@ import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {getCatalogDetails} from "@/lib/tmdb/client";
 import LibraryBrowser from "@/components/LibraryBrowser";
-type LibraryItem={id:string;provider_id:number;title:string;media_type:"movie"|"tv";status:string;rating:number|null;release_date:string|null;poster_path:string|null;watched_minutes:number|null;runtime_minutes:number|null;episode_count:number|null;watch_count:number|null;is_public:boolean};
+type LibraryItem={id:string;provider_id:number;title:string;media_type:"movie"|"tv";status:string;rating:number|null;release_date:string|null;poster_path:string|null;watched_minutes:number|null;runtime_minutes:number|null;episode_count:number|null;watch_count:number|null;is_public:boolean;is_favorite:boolean};
 export default async function LibraryPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/connexion");
- const {data,error}=await supabase.from("library_items").select("id,provider_id,title,media_type,status,rating,release_date,poster_path,watched_minutes,runtime_minutes,episode_count,watch_count,is_public").eq("user_id",user.id).order("updated_at",{ascending:false});
+ const {data,error}=await supabase.from("library_items").select("id,provider_id,title,media_type,status,rating,release_date,poster_path,watched_minutes,runtime_minutes,episode_count,watch_count,is_public,is_favorite").eq("user_id",user.id).order("updated_at",{ascending:false});
  const raw=(data??[]) as LibraryItem[];
  const items=await Promise.all(raw.map(async item=>{
   if((item.runtime_minutes||0)>0)return item;
