@@ -26,6 +26,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "La suppression du compte a échoué. Contactez contact@quentinstream.fr." }, { status: 500 });
   }
 
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   return NextResponse.json({ success: true });
 }
