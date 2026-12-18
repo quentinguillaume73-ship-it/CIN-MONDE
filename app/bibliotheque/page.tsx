@@ -14,7 +14,7 @@ export default async function LibraryPage(){
   if(!detail)return item;
   const runtime=item.media_type==="movie"?(detail.runtime||0):(detail.episode_run_time?.[0]||0);
   const episodes=item.media_type==="tv"?(detail.number_of_episodes||0):0;
-  if(runtime>0){const oldCount=Number(item.watch_count||0);const initialCount=oldCount===0&&item.status==="completed"?(item.media_type==="movie"?1:episodes):oldCount;const watched=Number(item.watched_minutes||0)>0?Number(item.watched_minutes):runtime*initialCount;
+  if(runtime>0){const oldCount=Number(item.watch_count||0);const initialCount=item.media_type==="movie"?oldCount:(oldCount===0&&item.status==="completed"?episodes:oldCount);const watched=Number(item.watched_minutes||0)>0?Number(item.watched_minutes):(item.media_type==="movie"?0:runtime*initialCount);
    await supabase.from("library_items").update({runtime_minutes:runtime,episode_count:episodes,watch_count:initialCount,watched_minutes:watched}).eq("id",item.id).eq("user_id",user.id);
    return {...item,runtime_minutes:runtime,episode_count:episodes,watch_count:initialCount,watched_minutes:watched};
   }
