@@ -1,0 +1,22 @@
+"use client";
+import {useEffect,useMemo,useState} from "react";
+import {useRouter} from "next/navigation";
+type Episode={id:number;episode_number:number;name:string;runtime_minutes:number;air_date:string|null;status:"watchlist"|"watching"|"completed";watched_at:string|null};
+type Season={season_number:number;name:string;episode_count:number;episodes:Episode[]};
+export default function EpisodeTracker({id}:{id:string}){
+ const router=useRouter();const [seasons,setSeasons]=useState<Season[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState("");const [busy,setBusy]=useState<number|null>(null);const [openSeason,setOpenSeason]=useState<number|null>(0);
+ const allEpisodes=useMemo(()=>seasons.flatMap(s=>s.episodes.map(e=>({...e,season_number:s.season_number}))),[seasons]);
+ const completed=allEpisodes.filter(e=>e.status==="completed").length;
+ useEffect(()=>{let active=true;(async()=>{try{const r=await fetch("/api/bibliotheque/episodes?id="+encodeURIComponent(id),{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Chargement des épisodes impossible.");if(active){setSeasons(d.seasons||[]);setError("");}}catch(e){if(active)setError(e instanceof Error?e.message:"Erreur de chargement.");}finally{if(active)setLoading(false)}})();return()=>{active=false}},[id]);
+ async function setStatus(season:Season,episode:Episode,status:Episode["status"]){
+  setBusy(episode.id);setError("");
+  const remaining=status==="completed"?allEpisodes.filter(e=>e.id!==episode.id&&e.status==="watchlist").map(e=>({episodeId:e.id,seasonNumber:e.season_number,episodeNumber:e.episode_number,name:e.name,runtimeMinutes:e.runtime_minutes})):undefined;
+  try{const r=await fetch("/api/bibliotheque/episodes",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,episodeId:episode.id,seasonNumber:season.season_number,episodeNumber:episode.episode_number,name:episode.name,runtimeMinutes:episode.runtime_minutes,status,remainingEpisodes:remaining})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Enregistrement impossible.");
+   setSeasons(old=>old.map(s=>({...s,episodes:s.episodes.map(e=>e.id===episode.id?{...e,status,watched_at:status==="completed"?new Date().toISOString():null}:remaining?.some(x=>x.episodeId===e.id)?{...e,status:"watching"}:e)})));
+   router.refresh();
+  }catch(e){setError(e instanceof Error?e.message:"Enregistrement impossible.");}finally{setBusy(null)}
+ }
+ if(loading)return <div className="episode-tracker"><p>Chargement des saisons et épisodes…</p></div>;
+ if(error&&!seasons.length)return <div className="episode-tracker"><p className="auth-message">{error}</p></div>;
+ return <section className="episode-tracker"><div className="episode-tracker-head"><div><p className="eyebrow">SUIVI ÉPISODE PAR ÉPISODE</p><h3>{completed} / {allEpisodes.length} épisodes terminés</h3></div><span className="episode-progress-percent">{allEpisodes.length?Math.round(completed/allEpisodes.length*100):0}%</span></div><div className="episode-progress-track"><span style={{width:(allEpisodes.length?completed/allEpisodes.length*100:0)+"%"}}/></div>{error&&<p className="auth-message">{error}</p>}{seasons.map(season=><div className="episode-season" key={season.season_number}><button type="button" className="episode-season-toggle" onClick={()=>setOpenSeason(openSeason===season.season_number?null:season.season_number)}><span>{season.name||"Saison "+season.season_number} <small>({season.episodes.length} épisodes)</small></span><strong>{season.episodes.filter(e=>e.status==="completed").length}/{season.episodes.length} <span>{openSeason===season.season_number?"−":"＋"}</span></strong></button>{openSeason===season.season_number&&<div className="episode-list">{season.episodes.map(ep=><article className="episode-row" key={ep.id}><div className="episode-row-info"><strong>Épisode {ep.episode_number} · {ep.name}</strong><small>{ep.runtime_minutes?ep.runtime_minutes+" min":"Durée inconnue"}{ep.air_date?" · "+new Intl.DateTimeFormat("fr-FR").format(new Date(ep.air_date+"T12:00:00")):""}</small></div><select aria-label={"Statut épisode "+ep.episode_number} value={ep.status} disabled={busy===ep.id} onChange={e=>setStatus(season,ep,e.target.value as Episode["status"])}><option value="watchlist">À voir</option><option value="watching">En cours</option><option value="completed">Terminé</option></select></article>)}</div>}</div>)}</section>;
+}
