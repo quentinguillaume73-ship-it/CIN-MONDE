@@ -2,7 +2,7 @@ import {NextResponse} from "next/server";
 import {createClient} from "@/lib/supabase/server";
 const validId=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const validKind=(v:unknown):v is "title"|"collection"=>v==="title"||v==="collection";
-async function getVisibleActivity(supabase:any,kind:"title"|"collection",id:string){
+async function getVisibleActivity(supabase:Awaited<ReturnType<typeof createClient>>,kind:"title"|"collection",id:string){
  const table=kind==="title"?"library_items":"custom_collections";
  const {data,error}=await supabase.from(table).select("id,user_id").eq("id",id).eq("is_public",true).maybeSingle();
  if(error||!data)return null;
@@ -17,10 +17,10 @@ export async function GET(request:Request){
  if(!await getVisibleActivity(supabase,kind,id))return NextResponse.json({error:"Publication introuvable."},{status:404});
  const {data:comments,error}=await supabase.from("activity_comments").select("id,user_id,content,created_at").eq("activity_type",kind).eq("activity_id",id).order("created_at",{ascending:true}).limit(50);
  if(error)return NextResponse.json({error:"Impossible de charger les commentaires."},{status:500});
- const userIds=[...new Set((comments||[]).map((c:any)=>c.user_id))];
+ const userIds=[...new Set((comments||[]).map(c=>c.user_id))];
  const {data:profiles}=userIds.length?await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",userIds):{data:[] as any[]};
- const profileMap=new Map((profiles||[]).map((p:any)=>[p.id,p]));
- return NextResponse.json({comments:(comments||[]).map((c:any)=>({id:c.id,userId:c.user_id,content:c.content,createdAt:c.created_at,profile:profileMap.get(c.user_id)||null}))});
+ const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
+ return NextResponse.json({comments:(comments||[]).map(c=>({id:c.id,userId:c.user_id,content:c.content,createdAt:c.created_at,profile:profileMap.get(c.user_id)||null}))});
 }
 export async function POST(request:Request){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();
