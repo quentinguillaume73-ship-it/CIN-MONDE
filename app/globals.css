@@ -242,3 +242,9 @@
 .notification-arrow{color:var(--gold);font-size:1.5rem}
 .notification-card:hover{border-color:var(--gold)}
 @media(max-width:520px){.notification-card{padding:12px;gap:10px}}
+
+
+/* iOS installed PWA: keep the site header below the status bar safe area */
+@supports (padding-top: env(safe-area-inset-top)) {
+  body { padding-top: env(safe-area-inset-top); }
+}
