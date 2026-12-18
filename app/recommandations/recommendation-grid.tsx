@@ -6,7 +6,7 @@ import type { CatalogItem } from "@/lib/tmdb/client";
 
 type Recommendation = CatalogItem & { recommendationReason?: string };
 
-export default function RecommendationGrid({ initialItems }: { initialItems: Recommendation[] }) {
+export default function RecommendationGrid({ initialItems, page }: { initialItems: Recommendation[]; page: number }) {
   const [items, setItems] = useState(initialItems);
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
@@ -35,7 +35,7 @@ export default function RecommendationGrid({ initialItems }: { initialItems: Rec
 
   const poster = (path?: string | null) => path ? "https://image.tmdb.org/t/p/w342" + path : null;
 
-  if (!items.length) return <div className="recommend-empty"><h2>Tout est passé en revue !</h2><p>Tu as écarté toutes les suggestions affichées. De nouvelles découvertes arriveront avec tes prochaines notes et tes prochains visionnages.</p><Link className="recommend-cta" href="/bibliotheque">Retour à ma bibliothèque →</Link></div>;
+  if (!items.length) return <div className="recommend-empty"><h2>Tout est passé en revue !</h2><p>Vous avez écarté toutes les suggestions de cette sélection. Passez à la suivante pour découvrir d’autres titres.</p><Link className="recommend-cta" href={page===1?"/recommandations?page=2":`/recommandations?page=${page+1}`}>Découvrir davantage →</Link></div>;
 
   return <>
     <div className="recommend-grid">
@@ -57,5 +57,10 @@ export default function RecommendationGrid({ initialItems }: { initialItems: Rec
       })}
     </div>
     {message && <p className="recommend-error" role="status">{message}</p>}
+    <nav className="recommend-pagination" aria-label="Navigation des recommandations">
+      {page > 1 && <Link href={page===2?"/recommandations":`/recommandations?page=${page-1}`}>← Précédent</Link>}
+      <span>Sélection {page}</span>
+      <Link href={`/recommandations?page=${page+1}`}>Découvrir davantage →</Link>
+    </nav>
   </>;
 }
