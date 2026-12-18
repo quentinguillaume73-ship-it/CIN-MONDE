@@ -1,12 +1,13 @@
 import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
 type Params=Promise<{q?:string}>;
+type CommunityMember={id:string;username:string|null;display_name:string|null;avatar_url:string|null;created_at:string};
 export default async function CommunityPage({searchParams}:{searchParams:Params}){
  const {q=""}=await searchParams;const query=q.trim().replace(/[^a-zA-Z0-9À-ÿ _.-]/g,"").slice(0,60);const supabase=await createClient();
- let members:any[]=[];
+ let members:CommunityMember[]=[];
  if(query.length>=2){
   const {data}=await supabase.from("profiles").select("id,username,display_name,avatar_url,created_at").eq("is_public",true).or("username.ilike.%"+query+"%,display_name.ilike.%"+query+"%").order("display_name",{ascending:true}).limit(40);
-  members=data||[];
+  members=(data||[]) as CommunityMember[];
  }
  return <main className="shell"><header className="topbar"><Link className="wordmark" href="/">CINÉMONDE<span>✦</span></Link><nav className="top-nav"><Link href="/recherche">Catalogue</Link><Link href="/profil">Mon profil</Link></nav></header><section className="page-shell community-page"><Link className="back-link" href="/">← Accueil</Link><p className="eyebrow">RENCONTREZ LES PASSIONNÉS</p><h1 className="page-title">La communauté</h1><p className="library-intro">Découvrez les cinéphiles qui partagent leurs univers sur CINÉMONDE.</p><form action="/communaute" className="search" role="search"><label className="sr-only" htmlFor="member-q">Rechercher un membre</label><input id="member-q" name="q" defaultValue={query} placeholder="Pseudonyme ou nom d’affichage…"/><button type="submit">Rechercher →</button></form>{query.length<2?<p className="quiet">Saisissez au moins deux caractères pour découvrir les profils publics.</p>:members.length?<div className="community-grid">{members.map(member=><Link className="community-card" href={"/membre/"+member.id} key={member.id}>{member.avatar_url?<img src={member.avatar_url} alt=""/>:<span className="community-avatar">{(member.display_name||member.username||"C").slice(0,1).toUpperCase()}</span>}<span><strong>{member.display_name||member.username||"Cinéphile"}</strong><small>@{member.username||"membre"}</small></span><b>Voir le profil ↗</b></Link>)}</div>:<p className="quiet">Aucun profil public trouvé pour « {query} ».</p>}</section><footer><span>© {new Date().getFullYear()} CINÉMONDE</span><span>VOTRE HISTOIRE, VOTRE CINÉMA</span></footer></main>
 }
