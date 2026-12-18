@@ -32,3 +32,19 @@ export async function getPersonalizedRecommendations(seeds:{provider_id:number;m
   .sort((a,b)=>(b[1].score+b[1].matches*3+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*3+(a[1].item.vote_average||0)/10))
   .slice(0,24).map(([,value])=>value.item);
 }
+
+export type UpcomingItem=CatalogItem & {release_date?:string;first_air_date?:string;vote_average?:number};
+export async function getUpcomingReleases(days=120){
+ const token=process.env.TMDB_READ_ACCESS_TOKEN;if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");
+ const today=new Date().toISOString().slice(0,10);
+ const until=new Date(Date.now()+days*86400000).toISOString().slice(0,10);
+ const headers={Authorization:"Bearer "+token,accept:"application/json"};
+ const movieUrl=new URL("https://api.themoviedb.org/3/discover/movie");
+ movieUrl.searchParams.set("language","fr-FR");movieUrl.searchParams.set("region","FR");movieUrl.searchParams.set("include_adult","false");movieUrl.searchParams.set("sort_by","primary_release_date.asc");movieUrl.searchParams.set("primary_release_date.gte",today);movieUrl.searchParams.set("primary_release_date.lte",until);movieUrl.searchParams.set("page","1");
+ const tvUrl=new URL("https://api.themoviedb.org/3/discover/tv");
+ tvUrl.searchParams.set("language","fr-FR");tvUrl.searchParams.set("sort_by","first_air_date.asc");tvUrl.searchParams.set("first_air_date.gte",today);tvUrl.searchParams.set("first_air_date.lte",until);tvUrl.searchParams.set("page","1");
+ const [movieResponse,tvResponse]=await Promise.all([fetch(movieUrl,{headers,next:{revalidate:1800}}),fetch(tvUrl,{headers,next:{revalidate:1800}})]);
+ if(!movieResponse.ok||!tvResponse.ok)throw new Error("TMDB upcoming releases request failed.");
+ const [movies,tv]=await Promise.all([movieResponse.json() as Promise<{results:UpcomingItem[]}>,tvResponse.json() as Promise<{results:UpcomingItem[]}>]);
+ return [...movies.results.map(x=>({...x,media_type:"movie" as const})),...tv.results.map(x=>({...x,media_type:"tv" as const}))].sort((a,b)=>(a.release_date||a.first_air_date||"").localeCompare(b.release_date||b.first_air_date||"")).slice(0,60);
+}
