@@ -153,3 +153,8 @@
 .recommend-dismiss:disabled{opacity:.55;cursor:wait}
 .recommend-error{padding:12px;border:1px solid rgba(217,163,154,.4);border-radius:6px;color:#e5b4aa;font:.8rem Arial,sans-serif}
 @media(max-width:700px){.recommend-card-link>div{padding:10px}.recommend-card-link h2{font-size:.95rem}.recommend-dismiss{margin:0 9px 9px;padding:9px 6px;font-size:.7rem}}
+
+.recommend-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0 42px;padding:17px 0;border-top:1px solid var(--line);font:.78rem Arial,sans-serif}
+.recommend-pagination a{padding:10px 13px;border:1px solid var(--line);border-radius:5px;color:var(--gold-light)}
+.recommend-pagination a:hover{border-color:var(--gold);background:rgba(198,166,106,.1)}
+.recommend-pagination span{color:var(--muted)}
