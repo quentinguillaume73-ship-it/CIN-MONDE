@@ -22,6 +22,12 @@ export async function PATCH(request:Request){
  if(value.status!==undefined){if(!allowedStatuses.includes(String(value.status)))return NextResponse.json({error:"Statut invalide."},{status:400});updates.status=value.status}
  if(value.runtimeMinutes!==undefined){const n=Number(value.runtimeMinutes);if(!Number.isSafeInteger(n)||n<0||n>100000)return NextResponse.json({error:"Durée invalide."},{status:400});updates.runtime_minutes=n}
  if(value.episodeCount!==undefined){const n=Number(value.episodeCount);if(!Number.isSafeInteger(n)||n<0||n>100000)return NextResponse.json({error:"Nombre d’épisodes invalide."},{status:400});updates.episode_count=n}
+ if(value.undoWatchUnits!==undefined){
+  const units=Number(value.undoWatchUnits);if(!Number.isSafeInteger(units)||units<1||units>100000)return NextResponse.json({error:"Quantité invalide."},{status:400});
+  const oldCount=Number(current.watch_count||0);const oldMinutes=Number(current.watched_minutes||0);const runtime=Number(current.runtime_minutes||0);
+  if(oldCount<units||runtime<1)return NextResponse.json({error:"Aucun visionnage à annuler."},{status:400});
+  updates.watch_count=oldCount-units;updates.watched_minutes=Math.max(0,oldMinutes-runtime*units);
+ }
  if(value.addWatchUnits!==undefined){
   const units=Number(value.addWatchUnits);if(!Number.isSafeInteger(units)||units<1||units>100000)return NextResponse.json({error:"Quantité de visionnage invalide."},{status:400});
   const runtime=Number(value.runtimeMinutes??current.runtime_minutes??0);if(!Number.isSafeInteger(runtime)||runtime<1)return NextResponse.json({error:"Durée indisponible pour ce titre."},{status:400});
