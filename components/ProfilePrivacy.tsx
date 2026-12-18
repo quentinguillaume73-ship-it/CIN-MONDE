@@ -21,10 +21,10 @@ export default function ProfilePrivacy({initialPublic}:{initialPublic:boolean}){
   <p>Choisissez qui peut consulter votre profil CINÉMONDE.</p>
   <div className="privacy-options">
    <button type="button" className={isPublic?"privacy-option active":"privacy-option"} onClick={()=>{setIsPublic(true);setMessage("");}}>
-    <strong>◉ Public</strong><small>Votre profil pourra être découvert par les autres membres.</small>
+    <strong>{isPublic?"◉":"◯"} Public</strong><small>Votre profil pourra être découvert par les autres membres.</small>
    </button>
    <button type="button" className={!isPublic?"privacy-option active":"privacy-option"} onClick={()=>{setIsPublic(false);setMessage("");}}>
-    <strong>◌ Privé</strong><small>Seul vous pourrez consulter votre profil.</small>
+    <strong>{!isPublic?"◉":"◯"} Privé</strong><small>Seul vous pourrez consulter votre profil.</small>
    </button>
   </div>
   <button className="privacy-save" type="button" disabled={busy} onClick={save}>{busy?"Enregistrement…":"Enregistrer mon choix"}</button>
