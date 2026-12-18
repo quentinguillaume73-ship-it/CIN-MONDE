@@ -7,6 +7,10 @@ alter table public.library_items
 alter table public.custom_collections
   add column if not exists is_public boolean not null default false;
 
+alter table public.library_items enable row level security;
+alter table public.custom_collections enable row level security;
+alter table public.collection_items enable row level security;
+
 -- Visibilité des titres : propriétaire ou titre explicitement public
 -- ET profil du propriétaire public.
 drop policy if exists "Users can read their own library" on public.library_items;
