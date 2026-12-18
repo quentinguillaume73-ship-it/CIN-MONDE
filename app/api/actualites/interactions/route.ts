@@ -18,8 +18,8 @@ export async function GET(request:Request){
  const {data:comments,error}=await supabase.from("activity_comments").select("id,user_id,content,created_at").eq("activity_type",kind).eq("activity_id",id).order("created_at",{ascending:true}).limit(50);
  if(error)return NextResponse.json({error:"Impossible de charger les commentaires."},{status:500});
  const userIds=[...new Set((comments||[]).map(c=>c.user_id))];
- const {data:profiles}=userIds.length?await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",userIds):{data:[] as any[]};
- const profileMap=new Map((profiles||[]).map(p=>[p.id,p]));
+ const profiles = userIds.length ? (await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",userIds)).data ?? [] : [];
+ const profileMap=new Map(profiles.map(p=>[p.id,p]));
  return NextResponse.json({comments:(comments||[]).map(c=>({id:c.id,userId:c.user_id,content:c.content,createdAt:c.created_at,profile:profileMap.get(c.user_id)||null}))});
 }
 export async function POST(request:Request){
