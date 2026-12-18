@@ -279,3 +279,10 @@
 .episode-row-info small{color:var(--muted);font:.65rem Arial,sans-serif}
 .episode-row select{max-width:118px;min-width:104px;padding:8px 5px;border:1px solid var(--line);border-radius:5px;background:#11100f;color:var(--gold-light);font:.68rem Arial,sans-serif}
 @media(max-width:520px){.episode-tracker{padding:12px}.episode-row{align-items:flex-start;flex-direction:column}.episode-row select{width:100%;max-width:none}.episode-row-info strong{font-size:.74rem}}
+
+
+.episode-check{display:inline-flex;align-items:center;gap:7px;min-width:82px;justify-content:flex-end;color:var(--muted);font:.7rem Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.episode-check input{appearance:none;-webkit-appearance:none;width:21px;height:21px;flex:0 0 21px;margin:0;border:1px solid var(--gold);border-radius:5px;background:#11100f;display:grid;place-items:center;cursor:pointer}
+.episode-check input:checked{background:var(--gold);border-color:var(--gold)}
+.episode-check input:checked:after{content:"✓";color:#17130d;font:bold 15px Arial,sans-serif}
+.episode-check input:disabled{opacity:.5;cursor:wait}
