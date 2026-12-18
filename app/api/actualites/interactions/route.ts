@@ -28,6 +28,9 @@ export async function POST(request:Request){
  const body=await request.json().catch(()=>null);if(!body||!validKind(body.kind)||!validId(body.activityId))return NextResponse.json({error:"Publication invalide."},{status:400});
  if(!await getVisibleActivity(supabase,body.kind,body.activityId))return NextResponse.json({error:"Publication introuvable."},{status:404});
  if(body.action==="like"){
+  const {data:allowed,error:limitError}=await supabase.rpc("consume_action_limit",{p_action_key:"like",p_max_requests:60,p_window_seconds:3600});
+  if(limitError)return NextResponse.json({error:"Service temporairement indisponible."},{status:503});
+  if(!allowed)return NextResponse.json({error:"Vous avez atteint la limite de likes pour le moment."},{status:429});
   const {data:like,error}=await supabase.from("activity_likes").upsert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id},{onConflict:"activity_type,activity_id,user_id",ignoreDuplicates:true}).select("id").maybeSingle();
   if(error)return NextResponse.json({error:"Impossible d’ajouter le j’aime."},{status:500});
   if(like){const owner=await getVisibleActivity(supabase,body.kind,body.activityId);if(owner&&owner.user_id!==user.id){const {error:notificationError}=await supabase.from("notifications").insert({recipient_id:owner.user_id,actor_id:user.id,type:"like",activity_type:body.kind,activity_id:body.activityId});if(notificationError)console.error("[CINEMONDE_LIKE_NOTIFICATION]",notificationError);}}
@@ -39,6 +42,9 @@ export async function POST(request:Request){
   return NextResponse.json({success:true,liked:false});
  }
  if(body.action==="comment"){
+  const {data:allowed,error:limitError}=await supabase.rpc("consume_action_limit",{p_action_key:"comment",p_max_requests:10,p_window_seconds:3600});
+  if(limitError)return NextResponse.json({error:"Service temporairement indisponible."},{status:503});
+  if(!allowed)return NextResponse.json({error:"Limite atteinte : 10 commentaires par heure."},{status:429});
   const content=typeof body.content==="string"?body.content.trim():"";
   if(!content||content.length>500)return NextResponse.json({error:"Le commentaire doit contenir entre 1 et 500 caractères."},{status:400});
   const {data,error}=await supabase.from("activity_comments").insert({activity_type:body.kind,activity_id:body.activityId,user_id:user.id,content}).select("id,user_id,content,created_at").single();
