@@ -286,3 +286,15 @@
 .episode-check input:checked{background:var(--gold);border-color:var(--gold)}
 .episode-check input:checked:after{content:"✓";color:#17130d;font:bold 15px Arial,sans-serif}
 .episode-check input:disabled{opacity:.5;cursor:wait}
+
+
+/* Monthly viewing chart: stacked films and episodes */
+.month-track-stacked{flex-direction:column-reverse;justify-content:flex-start;overflow:hidden}
+.month-track-stacked i{flex:0 0 auto;min-height:0}
+.month-track-stacked .month-movies{background:var(--gold-light)}
+.month-track-stacked .month-episodes{background:#786344}
+.month-legend{display:flex;justify-content:center;gap:22px;margin-top:18px;color:var(--muted);font:.75rem Arial,sans-serif}
+.month-legend span{display:inline-flex;align-items:center;gap:7px}
+.month-legend i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.month-legend-movie{background:var(--gold-light)}
+.month-legend-episode{background:#786344}
