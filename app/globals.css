@@ -33,3 +33,12 @@
 .library-item-actions{grid-template-columns:1fr}
 .library-status-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
 @media(max-width:700px){.time-grid{grid-template-columns:1fr}.time-total{padding:26px 12px}.time-card{padding:20px}.time-card .time-units{gap:12px}.library-status-row{grid-template-columns:minmax(0,1fr) auto}.library-status-row .library-delete{grid-column:1/-1}}
+
+
+/* Automatic watch tracking controls */
+.watch-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.watch-actions button{padding:9px 12px;border:1px solid var(--line);border-radius:5px;background:var(--gold);color:#17130d;font:bold .75rem Arial,sans-serif;cursor:pointer}
+.watch-actions .watch-secondary{background:transparent;color:var(--gold-light)}
+.watch-actions button:disabled{opacity:.45;cursor:default}
+.watch-count-label{color:var(--muted);font:.7rem Arial,sans-serif}
+.library-item-actions{grid-template-columns:1fr}
