@@ -4,9 +4,10 @@ import {createClient} from "@/lib/supabase/server";
 type Item={media_type:"movie"|"tv";status:string;watch_count:number|null;watched_minutes:number|null;rating:number|null;added_at:string|null};
 export default async function ChallengesPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/connexion");
- const [{data:rows},{count:collections}]=await Promise.all([
-  supabase.from("library_items").select("media_type,status,watch_count,watched_minutes,rating").eq("user_id",user.id),
-  supabase.from("custom_collections").select("*",{count:"exact",head:true}).eq("user_id",user.id)
+ const [{data:rows},{count:collections},{data:recentCollections}]=await Promise.all([
+  supabase.from("library_items").select("media_type,status,watch_count,watched_minutes,rating,added_at").eq("user_id",user.id),
+  supabase.from("custom_collections").select("*",{count:"exact",head:true}).eq("user_id",user.id),
+  supabase.from("custom_collections").select("created_at").eq("user_id",user.id)
  ]);
  const items=(rows||[]) as Item[];const films=items.filter(x=>x.media_type==="movie");const series=items.filter(x=>x.media_type==="tv");const rated=items.filter(x=>x.rating!==null).length;const watches=items.reduce((s,x)=>s+Number(x.watch_count||0),0);const minutes=items.reduce((s,x)=>s+Number(x.watched_minutes||0),0);
  const challenges=[{name:"Premier clap",desc:"Ajoutez votre premier film ou série à la bibliothèque.",icon:"🎬",value:items.length,target:1,unit:"titre"},{name:"Collectionneur",desc:"Réunissez 10 titres dans votre bibliothèque.",icon:"🍿",value:items.length,target:10,unit:"titres"},{name:"Marathon cinéma",desc:"Terminez 5 films.",icon:"🏆",value:films.filter(x=>x.status==="completed").length,target:5,unit:"films"},{name:"Sérivore",desc:"Ajoutez 5 séries à votre bibliothèque.",icon:"📺",value:series.length,target:5,unit:"séries"},{name:"Critique en herbe",desc:"Attribuez une note à 5 titres.",icon:"⭐",value:rated,target:5,unit:"notes"},{name:"Organisateur",desc:"Créez 3 collections personnelles.",icon:"🗂️",value:collections||0,target:3,unit:"collections"},{name:"Encore une fois",desc:"Enregistrez 10 visionnages ou épisodes.",icon:"🔁",value:watches,target:10,unit:"visionnages"},{name:"Passion cinéma",desc:"Cumulez 1 000 minutes de visionnage.",icon:"⏱️",value:minutes,target:1000,unit:"minutes"}];
