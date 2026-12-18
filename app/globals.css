@@ -198,3 +198,8 @@
 .badge-tile small{font:.65rem Arial,sans-serif;color:var(--muted)}
 .challenge-section-heading{margin:30px 0 16px}
 @media(max-width:650px){.badge-gallery{padding:16px}.badge-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.badge-tile{padding:13px 7px}.badge-medal{width:56px;height:56px}.badge-gallery-heading h2,.challenge-section-heading h2{font-size:1.5rem}}
+
+.avatar-upload{display:grid;gap:8px;margin:18px 0}
+.avatar-upload-label{color:var(--gold-light);font-size:.9rem}
+.avatar-upload input[type="file"]{display:block;width:100%;max-width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:#171512;color:var(--text);font:inherit}
+.avatar-upload input[type="file"]::file-selector-button{margin-right:12px;padding:10px 14px;border:0;border-radius:6px;background:var(--gold);color:#171512;font-weight:600}
