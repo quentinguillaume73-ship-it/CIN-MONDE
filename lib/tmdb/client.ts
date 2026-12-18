@@ -29,14 +29,17 @@ export async function getPersonalizedRecommendations(
  }).slice(0,8);
  if(!chosen.length)return [];
  const lists=await Promise.all(chosen.map(async seed=>{
-  const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");
-  url.searchParams.set("language","fr-FR");
-  url.searchParams.set("page",String(safePage));
-  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:1800}});
-  if(!response.ok)return [] as (CatalogItem & {vote_average?:number;seedWeight:number;seedTitle:string;seedRating:number|null})[];
-  const data=await response.json() as {results:(CatalogItem & {vote_average?:number})[]};
+  const pages=await Promise.all(Array.from({length:safePage},async(_,index)=>{
+   const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");
+   url.searchParams.set("language","fr-FR");
+   url.searchParams.set("page",String(index+1));
+   const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:1800}});
+   if(!response.ok)return [] as (CatalogItem & {vote_average?:number})[];
+   const data=await response.json() as {results:(CatalogItem & {vote_average?:number})[]};
+   return data.results;
+  }));
   const seedWeight=(seed.rating===null?4:seed.rating*2)+(seed.status==="completed"?3:seed.status==="watching"?2:0);
-  return data.results.map(item=>({...item,media_type:seed.media_type,seedWeight,seedTitle:seed.title,seedRating:seed.rating}));
+  return pages.flat().map(item=>({...item,media_type:seed.media_type,seedWeight,seedTitle:seed.title,seedRating:seed.rating}));
  }));
  const scores=new Map<string,{item:CatalogItem & {vote_average?:number};score:number;matches:number;reasonSeeds:{title:string;rating:number|null;weight:number}[]}>();
  for(const list of lists)for(const item of list){
@@ -48,7 +51,7 @@ export async function getPersonalizedRecommendations(
  const excluded=new Set([...excludeMovieIds.map(id=>"movie:"+id),...excludeTvIds.map(id=>"tv:"+id)]);
  return [...scores.entries()].filter(([key])=>!excluded.has(key))
   .sort((a,b)=>(b[1].score+b[1].matches*3+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*3+(a[1].item.vote_average||0)/10))
-  .slice(0,24).map(([,value])=>{
+  .slice((safePage-1)*24,safePage*24).map(([,value])=>{
    const sources=value.reasonSeeds.sort((a,b)=>b.weight-a.weight).slice(0,2);
    const names=sources.map(x=>x.title);
    const reason=names.length>1
