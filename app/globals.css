@@ -158,3 +158,18 @@
 .recommend-pagination a{padding:10px 13px;border:1px solid var(--line);border-radius:5px;color:var(--gold-light)}
 .recommend-pagination a:hover{border-color:var(--gold);background:rgba(198,166,106,.1)}
 .recommend-pagination span{color:var(--muted)}
+
+/* Profile privacy controls */
+.profile-privacy-card{margin:28px 0;padding:22px;border:1px solid var(--line);border-radius:8px;background:linear-gradient(145deg,#211e19,#151310)}
+.profile-privacy-card h2{margin:8px 0;font:normal 1.45rem Georgia,serif;color:#eee5d7}
+.profile-privacy-card>p:not(.eyebrow):not(.privacy-message){color:var(--muted);font:.8rem/1.6 Arial,sans-serif}
+.privacy-options{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0}
+.privacy-option{display:grid;gap:8px;padding:15px;text-align:left;border:1px solid var(--line);border-radius:6px;background:#151310;color:#eee5d7;cursor:pointer}
+.privacy-option strong{font:normal 1rem Georgia,serif}
+.privacy-option small{color:var(--muted);font:.72rem/1.5 Arial,sans-serif}
+.privacy-option.active{border-color:var(--gold);background:rgba(198,166,106,.1)}
+.privacy-option.active strong{color:var(--gold-light)}
+.privacy-save{padding:12px 17px;border:1px solid var(--gold);border-radius:5px;background:var(--gold);color:#17130d;font:bold .78rem Arial,sans-serif;cursor:pointer}
+.privacy-save:disabled{opacity:.6;cursor:wait}
+.privacy-message{margin:12px 0 0;color:var(--gold-light);font:.76rem Arial,sans-serif}
+@media(max-width:520px){.profile-privacy-card{padding:17px}.privacy-options{grid-template-columns:1fr}}
