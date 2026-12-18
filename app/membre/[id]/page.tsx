@@ -12,7 +12,8 @@ export default async function MemberPage({params}:Props){
  const [{count:followers},{count:following},{data:titles},{data:collections}]=await Promise.all([
   supabase.from("profile_follows").select("*",{count:"exact",head:true}).eq("followed_id",id),
   supabase.from("profile_follows").select("*",{count:"exact",head:true}).eq("follower_id",id),
-  supabase.from("library_items").select("id,title,media_type,poster_path,release_date,status,rating").eq("user_id",id).eq("is_public",true).order("updated_at",{ascending:false}).limit(30)
+  supabase.from("library_items").select("id,title,media_type,poster_path,release_date,status,rating").eq("user_id",id).eq("is_public",true).order("updated_at",{ascending:false}).limit(30),
+  supabase.from("custom_collections").select("id,name,description,collection_items(id,title,media_type,poster_path)").eq("user_id",id).eq("is_public",true).order("created_at",{ascending:false})
  ]);
  let follows=false;
  if(user&&user.id!==id){const {data}=await supabase.from("profile_follows").select("id").eq("follower_id",user.id).eq("followed_id",id).maybeSingle();follows=!!data;}
