@@ -10,7 +10,7 @@ export default async function ActivityPage(){
  if(!user)return <main className="shell"><header className="topbar"><Link className="wordmark" href="/">CINÉMONDE<span>✦</span></Link><nav className="top-nav"><Link href="/communaute">Communauté</Link><Link href="/connexion">Connexion</Link></nav></header><section className="page-shell activity-page"><Link className="back-link" href="/">← Accueil</Link><p className="eyebrow">VOTRE CERCLE CINÉMA</p><h1 className="page-title">Fil d’actualité</h1><p className="library-intro">Connectez-vous pour retrouver les nouveautés des cinéphiles que vous suivez.</p><Link className="privacy-save" href="/connexion">Se connecter →</Link></section></main>;
  const {data:following}=await supabase.from("profile_follows").select("followed_id").eq("follower_id",user.id);
  const ids=(following||[]).map((item:{followed_id:string})=>item.followed_id);
- let profiles:Profile[]=[];let activities:Activity[]=[];
+ let profiles:Profile[]=[];const activities:Activity[]=[];
  if(ids.length){
   const [{data:profileRows},{data:titleRows},{data:collectionRows}]=await Promise.all([
    supabase.from("profiles").select("id,username,display_name,avatar_url").in("id",ids).eq("is_public",true),
