@@ -8,7 +8,20 @@ export default async function LibraryPage(){
  const supabase=await createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/connexion");
  const {data,error}=await supabase.from("library_items").select("id,provider_id,title,media_type,status,rating,release_date,poster_path,watched_minutes,runtime_minutes,episode_count,watch_count,is_public,is_favorite").eq("user_id",user.id).order("updated_at",{ascending:false});
  const raw=(data??[]) as LibraryItem[];
+ const movieIds=raw.filter(item=>item.media_type==="movie").map(item=>item.id);
+ const eventCounts=new Map<string,number>();
+ if(movieIds.length){
+  const {data:movieEvents}=await supabase.from("watch_events").select("library_item_id,units").eq("user_id",user.id).in("library_item_id",movieIds);
+  for(const event of movieEvents||[])eventCounts.set(event.library_item_id,(eventCounts.get(event.library_item_id)||0)+Number(event.units||1));
+ }
  const items=await Promise.all(raw.map(async item=>{
+  if(item.media_type==="movie"){
+   const realCount=eventCounts.get(item.id)||0;
+   if(Number(item.watch_count||0)!==realCount||Number(item.watched_minutes||0)>(realCount*Number(item.runtime_minutes||0))){
+    await supabase.from("library_items").update({watch_count:realCount,watched_minutes:realCount*Number(item.runtime_minutes||0)}).eq("id",item.id).eq("user_id",user.id);
+    item={...item,watch_count:realCount,watched_minutes:realCount*Number(item.runtime_minutes||0)};
+   }
+  }
   if((item.runtime_minutes||0)>0)return item;
   const detail=await getCatalogDetails(item.media_type,item.provider_id).catch(()=>null);
   if(!detail)return item;
