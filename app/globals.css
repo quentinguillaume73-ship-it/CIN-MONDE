@@ -11,3 +11,25 @@
 
 
 .library-item-title{font-size:.92rem;line-height:1.4}.library-item-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px;margin-top:8px}.library-item-actions select{min-width:0;padding:8px;border:1px solid var(--line);border-radius:5px;background:#11100f;color:var(--text);font:.75rem Arial,sans-serif}.library-item-actions button{padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--gold);color:#17130d;font:bold .72rem Arial,sans-serif;cursor:pointer}.library-item-actions button:disabled{opacity:.5;cursor:default}.library-item-actions .library-delete{background:transparent;color:#d9a39a;border-color:rgba(217,163,154,.35)}.library-action-message{grid-column:1/-1;color:var(--gold-light);font:.72rem/1.5 Arial,sans-serif}@media(max-width:520px){.library-item-actions{grid-template-columns:minmax(0,1fr) auto}.library-item-actions .library-delete{grid-column:1/-1}.library-item-actions select{width:100%}}
+
+
+/* CINÉMONDE — watch-time profile */
+.time-total,.time-card{border:1px solid var(--line);border-radius:10px;background:linear-gradient(145deg,#211e19,#151310);padding:26px}
+.time-total{margin:28px 0 16px;text-align:center;padding:34px 20px}
+.time-total>.eyebrow,.time-card>.eyebrow{margin:0 0 18px}
+.time-units{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:clamp(12px,3vw,30px)}
+.time-units span{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:42px}
+.time-units strong{font:normal clamp(1.7rem,5vw,3rem)/1 Georgia,serif;color:var(--gold-light)}
+.time-units small{font:.65rem Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.time-detail,.time-footnote{color:var(--muted);font:.8rem/1.6 Arial,sans-serif}
+.time-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.time-card{min-width:0}
+.time-card .time-units{justify-content:flex-start;gap:14px}
+.time-card .time-units strong{font-size:clamp(1.35rem,4vw,2.2rem)}
+.time-footnote{margin:22px 0}
+.profile-library-link{display:inline-block;margin:8px 0 50px;color:var(--gold-light);font:.85rem Arial,sans-serif}
+.watched-time-editor{display:grid;gap:6px;color:var(--gold-light);font:.72rem Arial,sans-serif}
+.watched-time-editor input{width:100%;padding:9px;border:1px solid var(--line);border-radius:5px;background:#11100f;color:var(--text);font:.85rem Arial,sans-serif}
+.library-item-actions{grid-template-columns:1fr}
+.library-status-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:7px}
+@media(max-width:700px){.time-grid{grid-template-columns:1fr}.time-total{padding:26px 12px}.time-card{padding:20px}.time-card .time-units{gap:12px}.library-status-row{grid-template-columns:minmax(0,1fr) auto}.library-status-row .library-delete{grid-column:1/-1}}
