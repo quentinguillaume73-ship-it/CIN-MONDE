@@ -139,3 +139,17 @@
 .release-month{margin:42px 0 56px}.release-month .section-heading h2{font-size:1.8rem;text-transform:capitalize}.release-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.release-card{overflow:hidden;min-width:0;border:1px solid var(--line);border-radius:8px;background:linear-gradient(145deg,#211e19,#151310)}.release-card>img,.release-card>.poster-placeholder{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}.release-info{padding:14px}.release-info h3{margin:8px 0;font:normal 1.15rem/1.35 Georgia,serif}.release-date{color:var(--gold-light);font:.76rem Arial,sans-serif}.release-credit{margin:35px 0 55px}@media(max-width:760px){.release-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.release-info{padding:11px}.release-info h3{font-size:1rem}}@media(max-width:390px){.release-grid{gap:10px}.release-info h3{font-size:.92rem}}
 
 .recommend-reason{margin-top:9px!important;padding-top:9px;border-top:1px solid var(--line);color:var(--gold-light)!important;font-size:.68rem!important;line-height:1.45!important}
+
+/* Recommendation feedback controls */
+.recommend-card{display:flex;flex-direction:column}
+.recommend-card-link{display:block;color:inherit;text-decoration:none}
+.recommend-card-link>img,.recommend-card-link>.poster-placeholder{display:block;width:100%;aspect-ratio:2/3;object-fit:cover}
+.recommend-card-link>div{padding:13px}
+.recommend-card-link h2{margin:7px 0;font:normal 1.1rem Georgia,serif}
+.recommend-card-link p{margin:0;color:var(--muted);font:.75rem Arial,sans-serif}
+.recommend-card-link .recommend-reason{margin-top:9px!important;padding-top:9px;border-top:1px solid var(--line);color:var(--gold-light)!important;font-size:.68rem!important;line-height:1.45!important}
+.recommend-dismiss{margin:auto 12px 12px;padding:10px;border:1px solid var(--line);border-radius:5px;background:transparent;color:var(--gold-light);font:.75rem Arial,sans-serif;cursor:pointer}
+.recommend-dismiss:hover{border-color:var(--gold);background:rgba(198,166,106,.1)}
+.recommend-dismiss:disabled{opacity:.55;cursor:wait}
+.recommend-error{padding:12px;border:1px solid rgba(217,163,154,.4);border-radius:6px;color:#e5b4aa;font:.8rem Arial,sans-serif}
+@media(max-width:700px){.recommend-card-link>div{padding:10px}.recommend-card-link h2{font-size:.95rem}.recommend-dismiss{margin:0 9px 9px;padding:9px 6px;font-size:.7rem}}
