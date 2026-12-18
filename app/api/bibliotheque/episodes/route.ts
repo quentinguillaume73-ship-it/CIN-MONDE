@@ -42,6 +42,10 @@ export async function PATCH(request:Request){
   const {error:eventDeleteError}=await supabase.from("watch_events").delete().eq("user_id",user.id).eq("library_item_id",id).eq("episode_id",episodeId);
   if(eventDeleteError)return NextResponse.json({error:"Statut modifié, mais suppression de l'événement impossible."},{status:500});
  }
+ if(status==="completed"&&Array.isArray(body.remainingEpisodes)){
+  const remaining=(body.remainingEpisodes as Record<string,unknown>[]).filter(ep=>Number.isSafeInteger(Number(ep.episodeId))&&Number(ep.episodeId)>0&&Number.isSafeInteger(Number(ep.seasonNumber))&&Number(ep.seasonNumber)>=0&&Number.isSafeInteger(Number(ep.episodeNumber))&&Number(ep.episodeNumber)>0&&typeof ep.name==="string").map(ep=>({user_id:user.id,library_item_id:id,episode_id:Number(ep.episodeId),season_number:Number(ep.seasonNumber),episode_number:Number(ep.episodeNumber),episode_name:String(ep.name).slice(0,300),runtime_minutes:Math.max(0,Number(ep.runtimeMinutes)||0),status:"watching",watched_at:null,updated_at:now}));
+  if(remaining.length){const {error:startError}=await supabase.from("library_episodes").upsert(remaining,{onConflict:"user_id,library_item_id,episode_id",ignoreDuplicates:true});if(startError)console.error("[CINEMONDE_START_REMAINING]",startError);}
+ }
  const {data:completed,error:countError}=await supabase.from("library_episodes").select("runtime_minutes").eq("user_id",user.id).eq("library_item_id",id).eq("status","completed");
  if(countError)return NextResponse.json({error:"Progression enregistrée, mais calcul du total impossible."},{status:500});
  const count=completed?.length||0;const minutes=(completed||[]).reduce((sum,e)=>sum+Number(e.runtime_minutes||0),0);
