@@ -27,7 +27,7 @@ export default function SignInPage() {
  }
  return <main className="shell"><header className="topbar"><Link className="wordmark" href="/">CINÉMONDE<span>✦</span></Link><Link className="back-link" href="/">← Accueil</Link></header>
  <section className="auth-wrap"><p className="eyebrow">VOTRE ESPACE PERSONNEL</p><h1 className="page-title">{mode==="login"?"Bon retour.":"Rejoignez CINÉMONDE."}</h1><p className="auth-description">Connectez-vous pour retrouver votre bibliothèque sur tous vos appareils.</p>
- {confirmationError&&<p className="auth-message">Le lien de confirmation n'a pas pu être validé. Réessaie ou demande un nouveau lien.</p>}
+ {confirmationError&&<p className="auth-message">Le lien de confirmation n&apos;a pas pu être validé. Réessaie ou demande un nouveau lien.</p>}
  <form className="auth-form" onSubmit={submit}>{mode==="signup"&&<label>Nom affiché<input autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Votre nom" maxLength={60}/></label>}
  <label>Adresse e-mail<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="vous@exemple.fr"/></label>
  <label>Mot de passe<input type="password" autoComplete={mode==="login"?"current-password":"new-password"} required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} placeholder="8 caractères minimum"/></label>
