@@ -18,10 +18,10 @@ export async function POST(request:Request){
   const {data:owned,error:checkError}=await supabase.from("custom_collections").select("id").eq("id",collectionId).eq("user_id",user.id).maybeSingle();
   if(checkError||!owned)return NextResponse.json({error:"Collection introuvable."},{status:404});
   const providerId=String(v.providerId||"");const mediaType=String(v.mediaType||"");const title=typeof v.title==="string"?v.title.trim():"";
-  if(!/^\\d+$/.test(providerId)||!["movie","tv"].includes(mediaType)||!title||title.length>300)return NextResponse.json({error:"Informations du titre invalides."},{status:400});
+  if(!/^\d+$/.test(providerId)||!["movie","tv"].includes(mediaType)||!title||title.length>300)return NextResponse.json({error:"Informations du titre invalides."},{status:400});
   if(action==="add"){
    const {data:libraryItem}=await supabase.from("library_items").select("id").eq("user_id",user.id).eq("provider","tmdb").eq("provider_id",providerId).eq("media_type",mediaType).maybeSingle();
-   const payload={collection_id:collectionId,library_item_id:libraryItem?.id||null,provider:"tmdb",provider_id:providerId,media_type:mediaType,title,poster_path:typeof v.posterPath==="string"?v.posterPath:null,release_date:typeof v.releaseDate==="string"&&/^\\d{4}-\\d{2}-\\d{2}$/.test(v.releaseDate)?v.releaseDate:null};
+   const payload={collection_id:collectionId,library_item_id:libraryItem?.id||null,provider:"tmdb",provider_id:providerId,media_type:mediaType,title,poster_path:typeof v.posterPath==="string"?v.posterPath:null,release_date:typeof v.releaseDate==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v.releaseDate)?v.releaseDate:null};
    const {error}=await supabase.from("collection_items").upsert(payload,{onConflict:"collection_id,provider,provider_id,media_type"});
    if(error){console.error("[CINEMONDE_COLLECTION_ADD]",error);return NextResponse.json({error:"Ajout impossible. Vérifie que la migration SQL a été exécutée."},{status:500});}
   }else{
