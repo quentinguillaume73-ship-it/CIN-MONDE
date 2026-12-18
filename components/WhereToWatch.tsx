@@ -10,13 +10,13 @@ const countries=[["auto","Automatique"],["FR","France"],["BE","Belgique"],["CH",
 const groups=[["flatrate","Streaming avec abonnement"],["free","Gratuit"],["ads","Avec publicité"],["rent","Location"],["buy","Achat"]] as const;
 const logo=(path:string)=>`https://image.tmdb.org/t/p/w92${path}`;
 export default function WhereToWatch({type,id}:{type:"movie"|"tv";id:number}){
- const [country,setCountry]=useState("auto");
+ const [country,setCountry]=useState("FR");
  const [data,setData]=useState<Payload|null>(null);
  const [loading,setLoading]=useState(true);
  const [error,setError]=useState("");
  const [favorites,setFavorites]=useState<string[]>([]);
  const [favoritesOnly,setFavoritesOnly]=useState(false);
- useEffect(()=>{let active=true;const load=async()=>{try{const localCountry=localStorage.getItem("cinemonde-country")||"auto";const localFavorites=JSON.parse(localStorage.getItem("cinemonde-services")||"[]");if(active){setCountry(localCountry);setFavorites(localFavorites)}}catch{}try{const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data}=await supabase.from("profile_preferences").select("country,streaming_services").eq("user_id",user.id).maybeSingle();if(active&&data){setCountry(data.country||"auto");setFavorites(Array.isArray(data.streaming_services)?data.streaming_services:[]);}}catch{}};void load();return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;const load=async()=>{try{const localCountry=localStorage.getItem("cinemonde-country")||"FR";const localFavorites=JSON.parse(localStorage.getItem("cinemonde-services")||"[]");if(active){setCountry(localCountry);setFavorites(localFavorites)}}catch{}try{const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data}=await supabase.from("profile_preferences").select("country,streaming_services").eq("user_id",user.id).maybeSingle();if(active&&data){setCountry(data.country||"auto");setFavorites(Array.isArray(data.streaming_services)?data.streaming_services:[]);}}catch{}};void load();return()=>{active=false}},[]);
  useEffect(()=>{try{localStorage.setItem("cinemonde-country",country)}catch{};let active=true;setLoading(true);setError("");fetch(`/api/disponibilites/${type}/${id}?country=${country}`,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("Impossible de récupérer les disponibilités.");return r.json()}).then((d:Payload)=>{if(active)setData(d)}).catch(e=>{if(active)setError(e.message||"Une erreur est survenue.")}).finally(()=>{if(active)setLoading(false)});return()=>{active=false}},[type,id,country]);
  const providers=useMemo(()=>groups.flatMap(([key,label])=>(data?.offers?.[key]||[]).map(p=>({...p,group:key,label}))),[data]);
  const savePreferences=async(nextCountry:string,nextFavorites:string[])=>{try{const supabase=createClient();const {data:{user}}=await supabase.auth.getUser();if(user){await supabase.from("profile_preferences").upsert({user_id:user.id,country:nextCountry,streaming_services:nextFavorites,updated_at:new Date().toISOString()},{onConflict:"user_id"});}}catch{}};
