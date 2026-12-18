@@ -26,8 +26,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "La suppression du compte a échoué. Contactez contact@quentinstream.fr." }, { status: 500 });
   }
 
-  const response = NextResponse.json({ success: true });
-  response.cookies.set("sb-access-token", "", { maxAge: 0, path: "/" });
-  response.cookies.set("sb-refresh-token", "", { maxAge: 0, path: "/" });
-  return response;
+  await supabase.auth.signOut();
+  return NextResponse.json({ success: true });
 }
