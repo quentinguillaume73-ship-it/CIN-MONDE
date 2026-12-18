@@ -12,6 +12,13 @@ export async function POST(request:Request){
   if(error){console.error("[CINEMONDE_COLLECTION_CREATE]",error);return NextResponse.json({error:"Création impossible. Vérifie que la migration SQL a été exécutée."},{status:500})}
   return NextResponse.json({success:true,collection:data});
  }
+ if(action==="visibility"){
+  const collectionId=String(v.collectionId||"");
+  if(!/^[0-9a-f-]{36}$/i.test(collectionId)||typeof v.isPublic!=="boolean")return NextResponse.json({error:"Paramètres invalides."},{status:400});
+  const {data,error}=await supabase.from("custom_collections").update({is_public:v.isPublic,updated_at:new Date().toISOString()}).eq("id",collectionId).eq("user_id",user.id).select("id").maybeSingle();
+  if(error||!data)return NextResponse.json({error:"Modification de visibilité impossible."},{status:500});
+  return NextResponse.json({success:true,isPublic:v.isPublic});
+ }
  if(action==="add"||action==="remove"){
   const collectionId=String(v.collectionId||"");
   if(!/^[0-9a-f-]{36}$/i.test(collectionId))return NextResponse.json({error:"Identifiant invalide."},{status:400});
