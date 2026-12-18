@@ -1,1 +1,18 @@
-{"name":"CINÉMONDE","short_name":"CINÉMONDE","description":"Le monde du cinéma à portée de main.","start_url":"/","display":"standalone","background_color":"#11100f","theme_color":"#11100f","lang":"fr"}
+{
+  "id": "/",
+  "name": "CINÉMONDE — Le monde du cinéma",
+  "short_name": "CINÉMONDE",
+  "description": "Le monde du cinéma à portée de main.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#11100f",
+  "theme_color": "#11100f",
+  "lang": "fr",
+  "orientation": "portrait-primary",
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icons/icon-maskable.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
