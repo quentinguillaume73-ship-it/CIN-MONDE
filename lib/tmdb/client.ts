@@ -7,9 +7,21 @@ export async function getCatalogDetails(type:"movie"|"tv"|"person",id:number){re
 
 
 
-export async function getPersonalizedRecommendations(seeds:{provider_id:number;media_type:"movie"|"tv";rating:number|null;status:string;title:string}[],excludeMovieIds:number[],excludeTvIds:number[]){
- const token=process.env.TMDB_READ_ACCESS_TOKEN;if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");
- // A title rated below 5/10 is a negative signal and must never be used as a positive recommendation seed.
+export type PersonalizedRecommendation = CatalogItem & {
+ recommendationReason: string;
+ matchCount: number;
+};
+
+export async function getPersonalizedRecommendations(
+ seeds:{provider_id:number;media_type:"movie"|"tv";rating:number|null;status:string;title:string}[],
+ excludeMovieIds:number[],
+ excludeTvIds:number[],
+ page=1
+):Promise<PersonalizedRecommendation[]>{
+ const token=process.env.TMDB_READ_ACCESS_TOKEN;
+ if(!token)throw new Error("TMDB_READ_ACCESS_TOKEN is missing.");
+ const safePage=Math.min(20,Math.max(1,Math.floor(page)));
+ // High ratings are positive signals; unrated completed titles are neutral discovery seeds.
  const positive=seeds.filter(x=>x.rating===null||x.rating>=7);
  const chosen=[...positive].sort((a,b)=>{
   const score=(x:typeof a)=>(x.rating===null?4:x.rating*2)+(x.status==="completed"?3:x.status==="watching"?2:0);
@@ -18,19 +30,34 @@ export async function getPersonalizedRecommendations(seeds:{provider_id:number;m
  if(!chosen.length)return [];
  const lists=await Promise.all(chosen.map(async seed=>{
   const url=new URL("https://api.themoviedb.org/3/"+seed.media_type+"/"+seed.provider_id+"/recommendations");
-  url.searchParams.set("language","fr-FR");url.searchParams.set("page","1");
-  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:0}});
-  if(!response.ok)return [] as (CatalogItem & {vote_average?:number;seedWeight:number;seedTitle:string})[];
+  url.searchParams.set("language","fr-FR");
+  url.searchParams.set("page",String(safePage));
+  const response=await fetch(url,{headers:{Authorization:"Bearer "+token,accept:"application/json"},next:{revalidate:1800}});
+  if(!response.ok)return [] as (CatalogItem & {vote_average?:number;seedWeight:number;seedTitle:string;seedRating:number|null})[];
   const data=await response.json() as {results:(CatalogItem & {vote_average?:number})[]};
   const seedWeight=(seed.rating===null?4:seed.rating*2)+(seed.status==="completed"?3:seed.status==="watching"?2:0);
-  return data.results.map(item=>({...item,media_type:seed.media_type,seedWeight,seedTitle:seed.title}));
+  return data.results.map(item=>({...item,media_type:seed.media_type,seedWeight,seedTitle:seed.title,seedRating:seed.rating}));
  }));
- const scores=new Map<string,{item:CatalogItem & {vote_average?:number};score:number;matches:number;reasonTitle:string;reasonWeight:number}>();
- for(const list of lists)for(const item of list){const key=item.media_type+":"+item.id;const old=scores.get(key);if(old){old.score+=item.seedWeight;old.matches+=1;if(item.seedWeight>old.reasonWeight){old.reasonTitle=item.seedTitle;old.reasonWeight=item.seedWeight}}else scores.set(key,{item,score:item.seedWeight,matches:1,reasonTitle:item.seedTitle,reasonWeight:item.seedWeight})}
+ const scores=new Map<string,{item:CatalogItem & {vote_average?:number};score:number;matches:number;reasonSeeds:{title:string;rating:number|null;weight:number}[]}>();
+ for(const list of lists)for(const item of list){
+  const key=item.media_type+":"+item.id;
+  const old=scores.get(key);
+  if(old){old.score+=item.seedWeight;old.matches+=1;old.reasonSeeds.push({title:item.seedTitle,rating:item.seedRating,weight:item.seedWeight});}
+  else scores.set(key,{item,score:item.seedWeight,matches:1,reasonSeeds:[{title:item.seedTitle,rating:item.seedRating,weight:item.seedWeight}]});
+ }
  const excluded=new Set([...excludeMovieIds.map(id=>"movie:"+id),...excludeTvIds.map(id=>"tv:"+id)]);
  return [...scores.entries()].filter(([key])=>!excluded.has(key))
   .sort((a,b)=>(b[1].score+b[1].matches*3+(b[1].item.vote_average||0)/10)-(a[1].score+a[1].matches*3+(a[1].item.vote_average||0)/10))
-  .slice(0,24).map(([,value])=>({...value.item,recommendationReason:`Parce que vous avez aimé ${value.reasonTitle}`}));
+  .slice(0,24).map(([,value])=>{
+   const sources=value.reasonSeeds.sort((a,b)=>b.weight-a.weight).slice(0,2);
+   const names=sources.map(x=>x.title);
+   const reason=names.length>1
+    ? "Retenu grâce à plusieurs titres de votre sélection : "+names.join(" et ")
+    : sources[0].rating!==null
+      ? "Dans la continuité de "+names[0]+", que vous avez bien noté"
+      : "Dans la continuité de "+names[0]+", présent dans vos visionnages";
+   return {...value.item,recommendationReason:reason,matchCount:value.matches};
+  });
 }
 
 export type UpcomingItem=CatalogItem & {release_date?:string;first_air_date?:string;vote_average?:number};
