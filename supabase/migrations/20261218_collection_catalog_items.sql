@@ -14,8 +14,7 @@ alter table public.collection_items
   check (media_type is null or media_type in ('movie','tv'));
 
 create unique index if not exists collection_items_catalog_unique
-  on public.collection_items(collection_id, provider, provider_id, media_type)
-  where provider_id is not null;
+  on public.collection_items(collection_id, provider, provider_id, media_type);
 
 create policy "Users can view items in own collections"
 on public.collection_items for select to authenticated
