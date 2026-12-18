@@ -1,4 +1,13 @@
 -- CINÉMONDE — visibilité granulaire et communauté
+
+-- Rerunnable policy cleanup (safe if policies do not exist yet)
+drop policy if exists "Owners and visible public library items can be read" on public.library_items;
+drop policy if exists "Public collections are readable" on public.custom_collections;
+drop policy if exists "Public collection items are readable" on public.collection_items;
+drop policy if exists "Users can view follows involving them" on public.profile_follows;
+drop policy if exists "Users can follow public profiles" on public.profile_follows;
+drop policy if exists "Users can unfollow their follows" on public.profile_follows;
+
 -- Le profil, les titres et les collections ont chacun leur propre visibilité.
 
 alter table public.library_items
